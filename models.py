@@ -24,11 +24,24 @@ class Pizza(BaseModel):
     def __repr__(self):
         return f"{self.name} Pizza <${self.price}> <{len(self.toppings)} tops>"
 
+    __str__ = __repr__
 
 class Customer(BaseModel):
     name: str
     money: float | int
     preffered: Pizza | None
+
+    def can_buy(self, pizza: Pizza) -> bool:
+        return self.money >= pizza.price
+
+    def buy_pizza(self, pizza: Pizza):
+        if self.money < pizza.price:
+            raise ValueError("Customer can't afford pizza")
+        self.money -= pizza.price
+        return pizza
+
+    def __repr__(self):
+        return f"{self.name} <${self.money}>"
 
 
 if __name__ == "__main__":
