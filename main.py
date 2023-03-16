@@ -1,10 +1,11 @@
-import sys, os
+import sys
 from time import sleep
-from stats import pizzas
-from utils import get_name
+from stats import pizzas, cash, lvl
+from utils import get_name, NamedAction, clear, inp
 from random import randrange, choice, uniform
 from models import Pizza, Customer
 from logging import basicConfig, info, INFO
+from typing import Dict
 from prettytable import PrettyTable
 
 basicConfig(
@@ -12,13 +13,14 @@ basicConfig(
     format="\x1b[0m[\u001b[38;5;31m%(asctime)s\x1b[0m] \u001b[38;5;12m%(message)s\x1b[0m",
     datefmt="%H:%M:%S")
 
-clear = lambda: print("=" * os.get_terminal_size().columns)
 
 
 def store_ovw():
     info("Store Overview: ")
     info("Pizzas: ")
     print("\n".join([f"> {p!r}" for p in pizzas]))
+    info(f"Cash: {cash}")
+    info(f"Level: {lvl}")
 
 def find_best_pizza(customer: Customer) -> Pizza:
     if customer.preffered:
@@ -27,6 +29,7 @@ def find_best_pizza(customer: Customer) -> Pizza:
 
 
 def serve_pizza(customer: Customer = None):
+    global cash
     clear()
     info("New customer!")
     if not customer:
@@ -35,19 +38,23 @@ def serve_pizza(customer: Customer = None):
     pizza = find_best_pizza(customer)
     info(f"Best pizza: {pizza!r}")
     if not customer.can_buy(pizza):
-        return info("Customer can't afford pizza")
+        info("Customer can't afford pizza")
+        return False
     info("Baking pizza")
     sleep(uniform(0.2, 0.8))
     info("Serving pizza")
     customer.buy_pizza(pizza)
+    cash += pizza.price
     info(f"Customer: {customer.name} <${customer.money}>")
     info("Pizza served")
+    clear()
+    return True
 
 
 def generate_customer(pref: Pizza = None):
     return Customer(
         name=get_name(),
-        money=randrange(10, 500),
+        money=round(uniform(10, 35), 2),
         preffered=choice(pizzas) if not pref else pref
     )
 
@@ -58,6 +65,7 @@ def play_day():
     for customer in customers:
         table.add_row([customer.name, customer.money, customer.preffered])
     info(f"\n{table}\nToday we have {len(customers)} customers")
+    inp("Press enter to start day")
     amount = 0
     for customer in customers:
         resp = serve_pizza(customer)
@@ -65,16 +73,34 @@ def play_day():
     info(f"{amount} customers could afford pizza")
     info(f"{len(customers) - amount} customers couldn't afford pizza")
 
-    # for _ in range(100):
-    #     serve_pizza()
+
+def purchase_items():
+    ...
+
+
+def show_actions():
+    info("Here are the actions you can do: ")
+    actions: Dict[str, NamedAction] = {
+        1: NamedAction("Show overview", store_ovw),
+        2: NamedAction("Purchase Items", purchase_items),
+        3: NamedAction("Next day", play_day)
+    }
+
+    for num, act in actions.items():
+        print(f"- {num}.) {act}")
+    
+    resp: str = inp("Which action do you want?", int)
+    actions[resp].run()
 
 
 def main():
     info("Setting up")
     pizzas.append(Pizza(name="Pepperoni", price=10, toppings=[]))
     pizzas.append(Pizza(name="Cheese", price=7, toppings=[]))
-    store_ovw()
-    play_day()
+    while True:
+        show_actions()
+    # store_ovw()
+    # play_day()
 
 
 def pasive_thread():
