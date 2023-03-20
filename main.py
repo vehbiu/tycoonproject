@@ -1,6 +1,6 @@
 import sys, time
 from stats import pizzas, cash, lvl, toppings
-from utils import get_name, NamedAction, clear, inp, right_arrow as ra
+from utils import get_name, NamedAction, clear, inp, right_arrow as ra, calc_top_price, load_toppings
 from random import randrange, choice, uniform
 from models import Pizza, Customer, Topping, Rating
 from logging import basicConfig, info, INFO
@@ -74,11 +74,39 @@ def play_day():
 
 
 def purchase_topping():
-    ...
+    global cash
+    info("Purchasing Topping")
+    info("Current Toppings: ")
+    print("\n".join([f"{ra} {top}" for top in toppings]))
+    name = inp("What is the name of the topping?")
+    rating = inp("What is the taste rating of the topping? (1/100)", int)
+    price: float = calc_top_price(name, rating)
+    if not inp(f"This topping will cost ${price}, are you sure? (y/n)").lower() == "y":
+        return info("Not buying price")
+    if cash < price:
+        return info("Not enough cash")
+    cash -= price
+    toppings.append(Topping(name=name, taste_rating=Rating(rating=rating)))
+    inp("Topping bought, press enter to continue")
 
 
 def purchase_pizza():
-    ...
+    global cash
+    info("Purchasing Pizza")
+    info("Current Pizzas: ")
+    print("\n".join([f"{ra} {piz}" for piz in pizzas]))
+    name = inp("What is the name of the pizza?")
+    price = inp("What is the price of the pizza?", float)
+    toppings = list([
+        i.strip() for i in inp("What are the toppings of the pizza? (comma separated)").split(",")])
+    buy_price = (price * 5) + (len(toppings) * 2)
+    if not inp(f"This pizza will cost ${buy_price}, are you sure? (y/n)").lower() == "y":
+        return info("Not buying price")
+    if cash < price:
+        return info("Not enough cash")
+    cash -= buy_price
+    pizzas.append(Pizza(name=name, price=price, toppings=load_toppings(toppings)))
+    inp("Pizza bought, press enter to continue")
 
 
 def purchase_items():
@@ -88,14 +116,14 @@ def purchase_items():
     print("Toppings:\n{t}".format(
         t="\n".join([f"{ra} {top}" for top in toppings])))
     actions: Dict[int, NamedAction] = {
-        1: NamedAction("Purchase Pizzas", purchase_items),
+        1: NamedAction("Purchase Pizzas", purchase_pizza),
         2: NamedAction("Purchase Toppings", purchase_topping)
     }
 
+    info("Pick one of the items to purchase")
     for num, act in actions.items():
         print(f"{ra} {num}.) {act}")
-    input()
-    ...
+    actions[inp("Which action do you want?", int)].run()
 
 
 def show_actions():

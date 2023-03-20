@@ -52,6 +52,21 @@ class Customer(BaseModel):
         return f"{self.name} <${self.money}>"
 
 
+class Wallet(BaseModel):
+    money: float
+
+    def add(self, money: float):
+        self.money += float(money)
+    
+    def remove(self, money: float):
+        self.money -= float(money)
+
+    def __repr__(self) -> str:
+        return f"${self.money}"
+
+    __str__ = __repr__
+
+
 if __name__ == "__main__":
     a = Rating(rating=101)
     print(a)

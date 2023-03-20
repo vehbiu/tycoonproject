@@ -1,6 +1,8 @@
 import os
+from typing import List
 from httpx import Client
 from random import choice
+from stats import toppings
 from dataclasses import dataclass
 
 client = Client(headers={
@@ -34,4 +36,25 @@ def inp(question: str, rtype: callable = None) -> str:
     return rtype(input("> "))
 
 
+
+def calc_top_price(name: str, rating: int) -> float:
+    return (len(name) * rating) / 2
+
+
+def load_toppings(tops: List[str]):
+    out = []
+    for item in tops:
+        for topping in toppings:
+            if topping.name.lower() == item.lower():
+                out.append(topping)
+    
+    return out
+
+
 right_arrow: str = chr(187)
+
+if __name__ == "__main__":
+    while True:
+        print(calc_top_price(
+            inp(""), inp("Rating", int)
+        ))
